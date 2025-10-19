@@ -1,0 +1,42 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - speedcam-net
+
+  api:
+    build:
+      context: .
+      dockerfile: ./cmd/api/Dockerfile.api
+    ports:
+      - "8080:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_ADDR=redis:6379
+    networks:
+      - speedcam-net
+
+  producer:
+    build:
+      context: .
+      dockerfile: ./cmd/speedcam/Dockerfile.producer
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_ADDR=redis:6379
+    networks:
+      - speedcam-net
+
+networks:
+  speedcam-net:
+    driver: bridge

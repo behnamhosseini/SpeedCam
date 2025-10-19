@@ -1,0 +1,14 @@
+# Build stage
+FROM golang:1.25 as builder
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+WORKDIR /app/cmd/speedcam
+# Static build for portability; avoids GLIBC mismatches
+RUN CGO_ENABLED=0 GOOS=linux go build -a -ldflags '-w -s -extldflags "-static"' -o /producer .
+
+# Run stage: Use scratch for minimal footprint; upgrade if deps need dynamic libs
+FROM scratch
+COPY --from=builder /producer /producer
+ENTRYPOINT ["/producer"]
