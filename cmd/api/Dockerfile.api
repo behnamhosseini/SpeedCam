@@ -11,5 +11,6 @@ RUN CGO_ENABLED=0 GOOS=linux go build -a -ldflags '-w -s -extldflags "-static"' 
 # Run stage: Use scratch for minimal footprint
 FROM scratch
 COPY --from=builder /api-server /api-server
+COPY --from=builder /app/config /config
 EXPOSE 8080
 ENTRYPOINT ["/api-server"]

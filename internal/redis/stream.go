@@ -2,6 +2,7 @@ package redis
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	goredis "github.com/redis/go-redis/v9"
@@ -47,6 +48,59 @@ func (s *Stream) Consume(ctx context.Context, group, consumer string, count int)
 		return nil, nil
 	}
 	return res[0].Messages, nil
+}
+
+// ReadRecent reads the latest N entries from the stream (most recent first).
+// Uses XREVRANGE to avoid scanning from the beginning.
+func (s *Stream) ReadRecent(ctx context.Context, count int) ([]goredis.XMessage, error) {
+	// XREVRANGE stream + - COUNT <count>
+	// "+" means the latest entry as the upper bound, "-" means the earliest as the lower bound.
+	// Redis returns: [[id, [field, value, ...]], ...]
+	raw, err := s.client.Do(ctx, "XREVRANGE", s.name, "+", "-", "COUNT", count).Result()
+	if err != nil {
+		return nil, err
+	}
+	if raw == nil {
+		return []goredis.XMessage{}, nil
+	}
+
+	entries, ok := raw.([]interface{})
+	if !ok {
+		return nil, fmt.Errorf("unexpected XREVRANGE reply type: %T", raw)
+	}
+
+	out := make([]goredis.XMessage, 0, len(entries))
+	for _, e := range entries {
+		pair, ok := e.([]interface{})
+		if !ok || len(pair) < 2 {
+			continue
+		}
+
+		id, _ := pair[0].(string)
+		values := make(map[string]interface{})
+
+		switch fields := pair[1].(type) {
+		case []interface{}:
+			// fields: [field1, value1, field2, value2, ...]
+			for i := 0; i+1 < len(fields); i += 2 {
+				k, _ := fields[i].(string)
+				values[k] = fields[i+1]
+			}
+		case map[string]interface{}:
+			for k, v := range fields {
+				values[k] = v
+			}
+		default:
+			// If parsing fails, still return the message with empty values.
+		}
+
+		out = append(out, goredis.XMessage{
+			ID:     id,
+			Values: values,
+		})
+	}
+
+	return out, nil
 }
 
 // Ack after processing

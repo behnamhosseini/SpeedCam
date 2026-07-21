@@ -7,6 +7,7 @@ import (
 
 	"speedcam/internal/processor"
 	"speedcam/internal/redis"
+	"speedcam/internal/store"
 )
 
 func main() {
@@ -19,8 +20,11 @@ func main() {
 	stream := redis.NewStream(redisAddr, "speed_events")
 	stream.CreateGroupIfNotExists(ctx, "speed_group")
 
+	uiStream := redis.NewStream(redisAddr, "speed_ui_events")
+
 	cache := processor.NewRedisCache(redisAddr)
-	consumer := processor.NewConsumer(stream, "speed_group", "consumer1", cache, 5)
+	reportStore := store.NewRedisReportStore(redisAddr, "speedcam:reports", 5000)
+	consumer := processor.NewConsumer(stream, uiStream, "speed_group", "consumer1", cache, reportStore, 5)
 
 	log.Println("📡 Consumer started")
 	consumer.Listen(ctx)

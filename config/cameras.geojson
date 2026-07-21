@@ -1,0 +1,28 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "camera_id": "C1",
+        "chainage_km": 12.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [12.5, 0]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "camera_id": "C2",
+        "chainage_km": 18.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [18.0, 0]
+      }
+    }
+  ]
+}
+

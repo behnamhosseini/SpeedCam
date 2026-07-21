@@ -1,0 +1,23 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "MainStreet",
+        "route_chainage_start_km": 0,
+        "route_chainage_end_km": 20
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [0, 0],
+          [5, 0],
+          [15, 0],
+          [20, 0]
+        ]
+      }
+    }
+  ]
+}
+
